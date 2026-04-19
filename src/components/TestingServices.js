@@ -4,81 +4,176 @@ const services = [
   {
     name: "Usability",
     title: "Usability Testing",
-    desc: "Find out what frustrates your users — before they leave.",
+    desc: "Find out what frustrates your users - before they leave.",
     content:
-      "We run real user sessions, heuristic audits, and behavioral analysis to uncover friction affecting conversion.",
+      "Our usability testing service combines moderated user sessions, heuristic evaluations, and behavioral analytics to surface the friction points hurting your conversion and retention. We recruit real users from your target demographic, run task-based sessions, and deliver annotated video evidence alongside actionable redesign recommendations.",
     points: [
-      "User testing (moderated/unmoderated)",
-      "SUS scoring & journey analysis",
-      "Heatmaps & A/B testing",
-      "Mobile & desktop audits",
+      "Moderated and unmoderated user testing sessions",
+      "Heuristic evaluation against Nielsen's 10 usability principles",
+      "Task-completion and System Usability Scale (SUS) scoring",
+      "User journey and funnel analysis",
+      "A/B and multivariate test execution",
+      "Eye-tracking and click-heatmap analysis",
+      "Cognitive walkthrough and persona-based testing",
+      "Mobile and desktop usability audits",
     ],
+    deliverables:
+      "Annotated session recordings, prioritized findings report, severity scoring, redesign recommendations, and SUS benchmark scores.",
+    bestFor:
+      "Pre-launch validation, conversion optimization, post-redesign verification.",
   },
   {
     name: "Scalability",
     title: "Scalability Testing",
-    desc: "Know exactly when — and how — your system will break.",
+    desc: "Know exactly when - and how - your system will break.",
     content:
-      "We simulate growth scenarios to identify bottlenecks before they impact users.",
+      "Scalability testing answers the question every engineering leader dreads: can we handle 10x growth? We design test scenarios that simulate realistic user growth - gradual scaling, sudden spikes, sustained load - and identify the exact tipping points in your architecture. Whether you're preparing for a product launch, a marketing campaign, or enterprise rollout, we tell you what will break before it does.",
     points: [
-      "Load & spike testing",
-      "Database stress testing",
-      "API scalability",
-      "Auto-scaling validation",
+      "Horizontal and vertical scalability assessments",
+      "Load testing with realistic user patterns",
+      "Spike, soak, and endurance testing",
+      "Database scaling and connection-pool stress testing",
+      "Microservices and API scalability validation",
+      "Auto-scaling configuration testing (AWS, GCP, Azure, Kubernetes)",
+      "Capacity planning and growth modeling",
+      "Bottleneck identification across compute, network, and storage layers",
     ],
+    deliverables:
+      "Scalability benchmark report, breaking-point analysis, infrastructure cost projections at different load levels, and remediation roadmap.",
+    bestFor:
+      "Pre-launch readiness, enterprise procurement requirements, capacity planning.",
   },
   {
     name: "Efficiency",
     title: "Efficiency Testing",
-    desc: "Identify hidden waste in performance and cost.",
+    desc: "Identify the silent waste eating your performance and budget.",
     content:
-      "We uncover inefficient queries, wasted resources, and unnecessary cloud spend.",
+      "Efficiency testing measures how well your software uses what it has - CPU cycles, memory, network bandwidth, cloud spend, developer time. We profile your applications under realistic conditions, identify inefficient queries, redundant calls, over-provisioned resources, and bloated dependencies, then quantify the cost of each. The result: a clear list of optimizations ranked by ROI.",
     points: [
-      "App profiling",
-      "Cloud cost audit",
-      "API optimization",
-      "CI/CD efficiency",
+      "Application profiling and resource-utilization analysis",
+      "Cloud cost auditing and FinOps assessments",
+      "Database query efficiency and N+1 detection",
+      "Memory and CPU profiling under load",
+      "API call optimization and request consolidation",
+      "Build and CI/CD pipeline efficiency audits",
+      "Code complexity and technical debt analysis",
+      "Algorithmic efficiency review",
     ],
+    deliverables:
+      "Efficiency scorecard, prioritized optimization backlog with estimated cost savings, before/after benchmarks, and developer-ready fix recommendations.",
+    bestFor:
+      "Cost-reduction initiatives, performance plateaus, pre-funding-round audits.",
   },
   {
     name: "Reliability",
     title: "Reliability Testing",
-    desc: "Ensure your system survives failures.",
+    desc: "Prove your software stays up - even when things go wrong.",
     content:
-      "We simulate failures and validate fault tolerance and recovery.",
-    points: ["Chaos testing", "Failover", "Recovery validation"],
+      "Reliability testing validates that your software performs consistently under both normal and adverse conditions. We run failure-injection tests, simulate hardware and network failures, and verify that your fault-tolerance, retry logic, and recovery mechanisms actually work the way your architects designed them to. For enterprise clients, we map findings to your SLA commitments.",
+    points: [
+      "Chaos engineering and failure-mode testing",
+      "Mean Time Between Failures (MTBF) analysis",
+      "Failover and disaster recovery validation",
+      "Backup and restore testing",
+      "Network partition and latency simulation",
+      "Dependency-failure testing (third-party APIs, databases, queues)",
+      "SLA / SLO / SLI verification and monitoring",
+      "Long-haul reliability and uptime testing",
+    ],
+    deliverables:
+      "Reliability scorecard, failure-mode catalog, recovery-time measurements, SLA compliance report, and incident-response gap analysis.",
+    bestFor:
+      "Mission-critical systems, SLA-bound enterprise contracts, post-incident validation.",
   },
   {
     name: "Performance",
     title: "Performance Testing",
-    desc: "Measure speed where it matters.",
+    desc: "Measure speed where it matters - and make it faster.",
     content:
-      "We benchmark frontend, backend, APIs, and database performance.",
-    points: ["Core Web Vitals", "Load testing", "API latency"],
+      "Performance testing is our most-requested service, and for good reason: speed directly drives revenue, retention, and SEO rankings. We test every layer of your stack - front-end rendering, API latency, database throughput, network round-trips - using industry-standard tools and real-world scenarios. You get hard numbers, percentile breakdowns, and prioritized fixes.",
+    points: [
+      "Front-end performance audits (Core Web Vitals: LCP, FID, CLS, INP)",
+      "Load testing with JMeter, k6, Locust, and Gatling",
+      "Stress and spike testing",
+      "API and microservice latency benchmarking",
+      "Database performance and query profiling",
+      "Mobile-app performance testing (iOS and Android)",
+      "Browser and device performance comparison",
+      "Real User Monitoring (RUM) and synthetic monitoring setup",
+      "CDN and caching effectiveness analysis",
+    ],
+    deliverables:
+      "Performance test report with p50/p95/p99 metrics, Core Web Vitals scorecard, bottleneck analysis, and prioritized optimization plan.",
+    bestFor:
+      "E-commerce sites, SaaS platforms, mobile apps, anything where speed equals money.",
   },
   {
     name: "Accessibility",
     title: "Accessibility Testing",
-    desc: "Make your product usable for everyone.",
+    desc: "Compliance, inclusion, and reach - verified by certified experts.",
     content:
-      "We ensure compliance with WCAG and global accessibility standards.",
-    points: ["WCAG audits", "Screen readers", "Keyboard nav"],
+      "Accessibility testing is no longer optional. Lawsuits are rising, regulations are tightening, and 1 in 4 adults has a disability that affects how they use software. Our IAAP-certified accessibility specialists audit your product against every major standard, deliver a remediation roadmap, and provide ongoing verification as you ship new features. We also provide VPATs for enterprise procurement.",
+    points: [
+      "WCAG 2.2 Level A, AA, and AAA conformance audits",
+      "ADA, Section 508, EN 301 549, and AODA compliance reviews",
+      "Screen-reader testing (NVDA, JAWS, VoiceOver, TalkBack)",
+      "Keyboard navigation and focus-management testing",
+      "Color contrast, typography, and visual accessibility checks",
+      "Cognitive accessibility evaluation",
+      "Mobile accessibility testing (iOS and Android)",
+      "VPAT and Accessibility Conformance Report (ACR) generation",
+      "Ongoing accessibility monitoring and regression testing",
+    ],
+    deliverables:
+      "Detailed conformance report, prioritized remediation roadmap, VPAT 2.4 documentation, screen-reader test recordings, and accessibility statement template.",
+    bestFor:
+      "Public sector contracts, enterprise procurement, B2C platforms, ADA risk reduction.",
   },
   {
     name: "Security",
     title: "Security Testing",
     desc: "Find vulnerabilities before attackers do.",
     content:
-      "We perform pentesting and vulnerability assessments.",
-    points: ["OWASP testing", "API security", "Cloud security"],
+      "Our security testing service combines automated scanning with manual penetration testing performed by certified ethical hackers (CEH, OSCP). We test your applications, APIs, infrastructure, and authentication systems against the OWASP Top 10, SANS 25, and the latest CVE database. Reports are written for both your engineers (with reproduction steps) and your executives (with risk-scored summaries).",
+    points: [
+      "Web application penetration testing",
+      "Mobile app penetration testing (iOS and Android)",
+      "API security testing (REST, GraphQL, gRPC)",
+      "Network and infrastructure penetration testing",
+      "OWASP Top 10 and SANS 25 vulnerability assessments",
+      "Authentication, authorization, and session-management testing",
+      "Cloud security testing (AWS, GCP, Azure)",
+      "Static (SAST) and dynamic (DAST) application security testing",
+      "Compliance testing: SOC 2, ISO 27001, HIPAA, PCI DSS, GDPR",
+      "Social engineering and phishing simulations",
+    ],
+    deliverables:
+      "Executive risk summary, technical vulnerability report (CVSS-scored), proof-of-concept exploits, remediation guidance, and retest verification.",
+    bestFor:
+      "Pre-launch security clearance, compliance audits, post-breach validation, enterprise procurement.",
   },
   {
     name: "Stability",
     title: "Stability Testing",
-    desc: "Catch crashes and regressions early.",
+    desc: "Catch the crashes, leaks, and regressions before your users do.",
     content:
-      "We ensure stability across releases and long usage cycles.",
-    points: ["Regression testing", "Soak testing", "Crash analysis"],
+      "Stability testing is the discipline of making sure your software doesn't degrade over time, across releases, or under sustained use. We run long-duration soak tests, regression suites, memory profilers, and crash analytics to surface the slow leaks and flaky behaviors that traditional QA misses. For teams shipping frequently, we set up automated stability gates in your CI/CD pipeline.",
+    points: [
+      "Regression test suite design, execution, and automation",
+      "Soak testing and long-duration stability runs (24h, 72h, 7-day cycles)",
+      "Memory leak detection and profiling",
+      "Crash analytics setup and root-cause analysis",
+      "Cross-browser and cross-device compatibility testing",
+      "Cross-platform testing (iOS, Android, Web, Desktop)",
+      "Deployment and rollback testing",
+      "Smoke and sanity testing automation",
+      "Test automation framework development (Selenium, Cypress, Playwright, Appium)",
+      "CI/CD test integration",
+    ],
+    deliverables:
+      "Stability test report, regression coverage matrix, crash-trend analysis, automation framework, and CI/CD-integrated test suites.",
+    bestFor:
+      "High-frequency release teams, post-merger product consolidation, multi-platform products.",
   },
 ];
 
@@ -86,29 +181,27 @@ export default function ServicesChips() {
   const [active, setActive] = useState(0);
 
   return (
-    <section className="py-24 bg-white">
-      <div className="max-w-6xl mx-auto px-6">
-
-        {/* Heading */}
-        <div className="text-center max-w-2xl mx-auto">
-          <h2 className="text-4xl font-semibold text-gray-900">
+    <section id="services" className="mx-auto mt-20 w-full max-w-6xl px-6 md:px-10">
+      <div className="rounded-3xl bg-slate-900 p-7 text-white md:p-12">
+        <div className="max-w-2xl">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-300">Service Matrix</p>
+          <h2 className="mt-3 text-3xl font-bold md:text-5xl">
             Our Eight Testing Services
           </h2>
-          <p className="mt-4 text-gray-600">
+          <p className="mt-4 text-slate-300">
             Deep testing across every dimension that impacts your product.
           </p>
         </div>
 
-        {/* Chips */}
-        <div className="mt-10 flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
+        <div className="mt-10 flex gap-3 overflow-x-auto pb-2">
           {services.map((service, index) => (
             <button
               key={index}
               onClick={() => setActive(index)}
               className={`whitespace-nowrap px-5 py-2 rounded-full text-sm font-medium transition-all ${
                 active === index
-                  ? "bg-black text-white shadow-md"
-                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                  ? "bg-white text-slate-900 shadow-md"
+                  : "bg-slate-800 text-slate-200 hover:bg-slate-700"
               }`}
             >
               {service.name}
@@ -116,34 +209,41 @@ export default function ServicesChips() {
           ))}
         </div>
 
-        {/* Content Panel */}
-        <div className="mt-12 bg-gray-50 border border-gray-200 rounded-3xl p-10 transition-all">
+        <div className="mt-10 rounded-3xl border border-slate-700 bg-slate-800/60 p-6 md:p-10">
 
-          <h3 className="text-2xl font-semibold text-gray-900">
+          <h3 className="text-2xl font-bold text-white md:text-3xl">
             {services[active].title}
           </h3>
 
-          <p className="mt-3 text-gray-600 text-lg">
+          <p className="mt-3 text-lg text-slate-200">
             {services[active].desc}
           </p>
 
-          <p className="mt-6 text-gray-600 leading-relaxed max-w-2xl">
+          <p className="mt-6 max-w-2xl leading-relaxed text-slate-300">
             {services[active].content}
           </p>
 
-          {/* Points */}
-          <div className="mt-8 grid sm:grid-cols-2 gap-4">
+          <div className="mt-8 grid gap-4 sm:grid-cols-2">
             {services[active].points.map((point, i) => (
               <div
                 key={i}
-                className="flex items-start gap-3 bg-white p-4 rounded-xl border"
+                className="flex items-start gap-3 rounded-xl border border-slate-700 bg-slate-900/70 p-4"
               >
-                <div className="w-2 h-2 mt-2 bg-black rounded-full"></div>
-                <p className="text-sm text-gray-700">{point}</p>
+                <div className="mt-2 h-2 w-2 rounded-full bg-amber-400"></div>
+                <p className="text-sm text-slate-200">{point}</p>
               </div>
             ))}
           </div>
 
+          <div className="mt-8 rounded-2xl border border-slate-700 bg-slate-900/40 p-5">
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">Deliverables</p>
+            <p className="mt-2 text-sm leading-relaxed text-slate-200">{services[active].deliverables}</p>
+          </div>
+
+          <div className="mt-4 rounded-2xl border border-slate-700 bg-slate-900/40 p-5">
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">Best For</p>
+            <p className="mt-2 text-sm leading-relaxed text-slate-200">{services[active].bestFor}</p>
+          </div>
         </div>
       </div>
     </section>

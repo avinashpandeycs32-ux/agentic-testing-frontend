@@ -1,3 +1,75 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap");
+
+:root {
+	--ink-900: #0f172a;
+	--ink-700: #334155;
+	--ink-500: #64748b;
+	--surface: #f8fafc;
+	--surface-2: #eef2ff;
+	--brand-700: #0f4c81;
+	--brand-500: #0b76d1;
+	--accent: #f59e0b;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+	min-height: 100%;
+}
+
+body {
+	margin: 0;
+	font-family: "Manrope", sans-serif;
+	color: var(--ink-900);
+	background:
+		radial-gradient(circle at 10% 5%, rgba(11, 118, 209, 0.09), transparent 28%),
+		radial-gradient(circle at 90% 16%, rgba(245, 158, 11, 0.11), transparent 26%),
+		linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+}
+
+h1,
+h2,
+h3,
+h4 {
+	font-family: "Space Grotesk", sans-serif;
+	letter-spacing: -0.02em;
+}
+
+.app-shell {
+	min-height: 100vh;
+}
+
+.section-card {
+	background: rgba(255, 255, 255, 0.9);
+	border: 1px solid rgba(148, 163, 184, 0.25);
+	box-shadow: 0 24px 60px -34px rgba(15, 23, 42, 0.38);
+	backdrop-filter: blur(6px);
+}
+
+.hero-fade-in {
+	animation: fade-slide 0.8s ease-out forwards;
+}
+
+.hero-fade-in-delay {
+	animation: fade-slide 0.8s ease-out 0.12s forwards;
+	opacity: 0;
+}
+
+@keyframes fade-slide {
+	from {
+		opacity: 0;
+		transform: translateY(16px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
