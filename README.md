@@ -68,3 +68,16 @@ This section has moved here: [https://facebook.github.io/create-react-app/docs/d
 ### `npm run build` fails to minify
 
 This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+
+## Deployment to Hostinger
+
+This repository includes a GitHub Actions workflow at [.github/workflows/deploy.yml](.github/workflows/deploy.yml) that builds the app and uploads the `build/` output to Hostinger over FTP.
+
+Set these GitHub repository secrets before the workflow can deploy:
+
+- `FTP_SERVER`
+- `FTP_USERNAME`
+- `FTP_PASSWORD`
+- `FTP_SERVER_DIR`
+
+For a standard Hostinger shared hosting setup, `FTP_SERVER_DIR` is usually `/public_html/`. The repo also includes [public/.htaccess](public/.htaccess) so React Router routes keep working after deployment.
