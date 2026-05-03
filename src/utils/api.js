@@ -1,9 +1,15 @@
 const BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8000';
 
+// Bypass ngrok's browser-warning interstitial page for API calls
+const BASE_HEADERS = {
+  'Content-Type': 'application/json',
+  'ngrok-skip-browser-warning': 'true',
+};
+
 async function request(path, options = {}) {
   const { headers: extraHeaders, ...rest } = options;
   const res = await fetch(`${BASE_URL}${path}`, {
-    headers: { 'Content-Type': 'application/json', ...extraHeaders },
+    headers: { ...BASE_HEADERS, ...extraHeaders },
     ...rest,
   });
 
