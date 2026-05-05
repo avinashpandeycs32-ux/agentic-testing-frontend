@@ -1,4 +1,4 @@
-const BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8000';
+const BASE_URL = 'http://localhost:8000';
 
 // Bypass ngrok's browser-warning interstitial page for API calls
 const BASE_HEADERS = {
@@ -53,6 +53,12 @@ export const testsAPI = {
     const params = new URLSearchParams({ page, page_size: pageSize });
     if (status) params.set('status', status);
     return request(`/tests?${params}`, { headers: auth(token) });
+  },
+
+  reports: (token, page = 1, pageSize = 20, status = null) => {
+    const params = new URLSearchParams({ page, page_size: pageSize });
+    if (status) params.set('status', status);
+    return request(`/tests/reports?${params}`, { headers: auth(token) });
   },
 
   create: (token, url, testTypes = ['performance'], options = {}) =>

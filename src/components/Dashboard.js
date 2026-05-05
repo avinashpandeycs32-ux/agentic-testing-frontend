@@ -196,11 +196,21 @@ function NewTestModal({ token, onClose, onCreated }) {
   );
 }
 
+/* ─── Impact helpers ────────────────────────────────────────────── */
+const IMPACT_STYLE = {
+  critical: { bg:'#FEF2F2', c:'#DC2626' },
+  serious:  { bg:'#FFF7ED', c:'#C2410C' },
+  moderate: { bg:'#FEFCE8', c:'#A16207' },
+  minor:    { bg:'#F0FDF4', c:'#15803D' },
+};
+const impactStyle = (imp) => IMPACT_STYLE[(imp||'').toLowerCase()] || { bg:'#F3F4F6', c:'#6B7280' };
+
 /* ─── Results Modal ─────────────────────────────────────────────── */
 function ResultsModal({ test, token, onClose }) {
-  const [loading, setLoading]   = useState(true);
-  const [data,    setData]      = useState(null);
-  const [err,     setErr]       = useState('');
+  const [loading, setLoading]     = useState(true);
+  const [data,    setData]        = useState(null);
+  const [err,     setErr]         = useState('');
+  const [showAll, setShowAll]     = useState({ wcag:false, viol:false, remed:false });
 
   useEffect(() => {
     testsAPI.results(token, test.id)
@@ -209,33 +219,70 @@ function ResultsModal({ test, token, onClose }) {
       .finally(() => setLoading(false));
   }, [token, test.id]);
 
-  const summary = data?.results?._summary;
-  const score   = data?.score;
+  const rpt     = data?.accessibility_report;  // rich DB report (new path)
+  const summary = data?.results?._summary;     // legacy raw JSON (old path)
+
+  // Severity counts — prefer DB report, fall back to legacy summary
+  const critical = rpt?.total_critical  ?? summary?.critical  ?? 0;
+  const serious  = rpt?.total_serious   ?? summary?.serious   ?? 0;
+  const moderate = rpt?.total_moderate  ?? summary?.moderate  ?? 0;
+  const minor    = rpt?.total_minor     ?? summary?.minor     ?? 0;
+  const total    = rpt?.total_violations ?? summary?.total_violations ?? 0;
+
+  const score    = rpt?.asa_score ?? data?.score;
+  const wcagLvl  = rpt?.wcag_level ?? summary?.wcag_level ?? '—';
+  const pages    = rpt?.page_summary?.length ?? summary?.pages_tested ?? '—';
+
+  // Tools list from legacy summary
+  const tools = summary?.tools_run || [];
+
+  // WCAG scorecard — only failed / partial rows
+  const wcagFailed = (rpt?.wcag_scorecard || []).filter(r => r.status && r.status !== 'PASS');
+  const wcagShow   = showAll.wcag ? wcagFailed : wcagFailed.slice(0, 15);
+
+  // Violation matrix — sorted by impact severity
+  const impactOrder = { critical:0, serious:1, moderate:2, minor:3 };
+  const allViols = [...(rpt?.violation_matrix || [])].sort(
+    (a,b) => (impactOrder[(a.impact||'').toLowerCase()]??9) - (impactOrder[(b.impact||'').toLowerCase()]??9)
+  );
+  const violShow = showAll.viol ? allViols : allViols.slice(0, 20);
+
+  // Remediation queue
+  const allRemed  = rpt?.remediation_queue || [];
+  const remedShow = showAll.remed ? allRemed : allRemed.slice(0, 10);
+
+  // Progress log
+  const progressLog = data?.progress_log || [];
 
   const ScoreRing = ({ val }) => {
     const color = val >= 80 ? '#22C55E' : val >= 60 ? '#EAB308' : '#EF4444';
     return (
-      <div style={{ display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', width:120, height:120, borderRadius:'50%', border:`6px solid ${color}`, backgroundColor:`${color}18` }}>
-        <span style={{ fontSize:32, fontWeight:800, color, lineHeight:1 }}>{val ?? '—'}</span>
-        <span style={{ fontSize:12, color:'#6B7280', marginTop:4 }}>/ 100</span>
+      <div style={{ display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', width:110, height:110, borderRadius:'50%', border:`6px solid ${color}`, backgroundColor:`${color}18`, flexShrink:0 }}>
+        <span style={{ fontSize:30, fontWeight:800, color, lineHeight:1 }}>{val != null ? Math.round(val) : '—'}</span>
+        <span style={{ fontSize:11, color:'#6B7280', marginTop:4 }}>ASA Score</span>
       </div>
     );
   };
 
+  const SectionTitle = ({ children }) => (
+    <div style={{ fontSize:14, fontWeight:700, color:'#111827', marginBottom:10, paddingBottom:6, borderBottom:'1px solid #E5E7EB' }}>{children}</div>
+  );
+
   return (
     <div style={{ position:'fixed', inset:0, backgroundColor:'rgba(0,0,0,.5)', zIndex:60, display:'flex', alignItems:'center', justifyContent:'center', padding:16 }}
       onClick={(e)=>e.target===e.currentTarget&&onClose()}>
-      <div style={{ backgroundColor:'#fff', borderRadius:16, width:'100%', maxWidth:680, maxHeight:'88vh', overflowY:'auto', boxShadow:'0 24px 80px rgba(0,0,0,.2)' }}>
+      <div style={{ backgroundColor:'#fff', borderRadius:16, width:'100%', maxWidth:760, maxHeight:'90vh', overflowY:'auto', boxShadow:'0 24px 80px rgba(0,0,0,.2)', display:'flex', flexDirection:'column' }}>
+
         {/* Header */}
-        <div style={{ padding:'24px 28px', borderBottom:'1px solid #E5E7EB', display:'flex', justifyContent:'space-between', alignItems:'center', position:'sticky', top:0, backgroundColor:'#fff', zIndex:1 }}>
+        <div style={{ padding:'20px 24px', borderBottom:'1px solid #E5E7EB', display:'flex', justifyContent:'space-between', alignItems:'center', position:'sticky', top:0, backgroundColor:'#fff', zIndex:1 }}>
           <div>
-            <h2 style={{ fontSize:18, fontWeight:700, color:'#111827', margin:0 }}>Accessibility Results</h2>
-            <div style={{ fontSize:13, color:'#6B7280', marginTop:3 }}>{getDomain(test.url)}</div>
+            <h2 style={{ fontSize:17, fontWeight:700, color:'#111827', margin:0 }}>Accessibility Report</h2>
+            <div style={{ fontSize:12, color:'#6B7280', marginTop:2 }}>{getDomain(test.url)}</div>
           </div>
-          <button onClick={onClose} style={{ width:32, height:32, borderRadius:8, border:'none', background:'#F3F4F6', cursor:'pointer', fontSize:20, color:'#6B7280', display:'flex', alignItems:'center', justifyContent:'center' }}>×</button>
+          <button onClick={onClose} style={{ width:30, height:30, borderRadius:8, border:'none', background:'#F3F4F6', cursor:'pointer', fontSize:18, color:'#6B7280', display:'flex', alignItems:'center', justifyContent:'center' }}>×</button>
         </div>
 
-        <div style={{ padding:'28px' }}>
+        <div style={{ padding:'24px', flex:1, overflowY:'auto' }}>
           {loading && (
             <div style={{ display:'flex', alignItems:'center', justifyContent:'center', gap:12, padding:48 }}>
               <Spin size={28}/> <span style={{ color:'#6B7280', fontSize:15 }}>Loading results…</span>
@@ -243,74 +290,184 @@ function ResultsModal({ test, token, onClose }) {
           )}
 
           {err && (
-            <div style={{ padding:20, backgroundColor:'#FEF2F2', borderRadius:10, color:'#DC2626', fontSize:14 }}>
-              {err}
-            </div>
+            <div style={{ padding:20, backgroundColor:'#FEF2F2', borderRadius:10, color:'#DC2626', fontSize:14 }}>{err}</div>
           )}
 
           {!loading && !err && data && (
             <>
-              {/* Score + Summary row */}
-              <div style={{ display:'flex', gap:24, alignItems:'center', marginBottom:28 }}>
-                <ScoreRing val={score !== null ? Math.round(score) : null}/>
+              {/* ── Score + Stats row ─────────────────────────────── */}
+              <div style={{ display:'flex', gap:20, alignItems:'center', marginBottom:20 }}>
+                <ScoreRing val={score}/>
                 <div style={{ flex:1 }}>
-                  <div style={{ fontSize:14, fontWeight:600, color:'#374151', marginBottom:12 }}>Accessibility Surface Score</div>
-                  <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
+                  <div style={{ fontSize:13, fontWeight:600, color:'#374151', marginBottom:10 }}>Accessibility Surface Score</div>
+                  <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:8 }}>
                     {[
-                      { label:'Pages Tested',      value: summary?.pages_tested ?? '—'    },
-                      { label:'Scenarios',          value: summary?.scenarios    ?? '—'    },
-                      { label:'WCAG Level',         value: summary?.wcag_level   ?? '—'    },
-                      { label:'Tools Run',          value: summary?.tools_run?.length ?? 0 },
+                      { label:'Pages Tested', value: pages },
+                      { label:'WCAG Level',   value: (wcagLvl||'—').toUpperCase() },
+                      { label:'Total Issues', value: total },
                     ].map(({ label, value }) => (
-                      <div key={label} style={{ padding:'10px 14px', backgroundColor:'#F9FAFB', borderRadius:8 }}>
-                        <div style={{ fontSize:11, color:'#9CA3AF', fontWeight:500, marginBottom:2 }}>{label.toUpperCase()}</div>
-                        <div style={{ fontSize:16, fontWeight:700, color:'#111827' }}>{value}</div>
+                      <div key={label} style={{ padding:'8px 12px', backgroundColor:'#F9FAFB', borderRadius:8 }}>
+                        <div style={{ fontSize:10, color:'#9CA3AF', fontWeight:500, marginBottom:2 }}>{label.toUpperCase()}</div>
+                        <div style={{ fontSize:15, fontWeight:700, color:'#111827' }}>{value}</div>
                       </div>
                     ))}
                   </div>
                 </div>
               </div>
 
-              {/* Violations */}
-              {summary && (
-                <div style={{ marginBottom:24 }}>
-                  <div style={{ fontSize:15, fontWeight:700, color:'#111827', marginBottom:12 }}>Violations by Severity</div>
-                  <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:10 }}>
-                    {[
-                      { label:'Critical', val:summary.critical,  bg:'#FEF2F2', c:'#DC2626', bar:'#EF4444' },
-                      { label:'Serious',  val:summary.serious,   bg:'#FFF7ED', c:'#C2410C', bar:'#F97316' },
-                      { label:'Moderate', val:summary.moderate,  bg:'#FEFCE8', c:'#A16207', bar:'#EAB308' },
-                      { label:'Minor',    val:summary.minor,     bg:'#F0FDF4', c:'#15803D', bar:'#22C55E' },
-                    ].map(({ label, val, bg, c, bar }) => (
-                      <div key={label} style={{ padding:'14px 16px', backgroundColor:bg, borderRadius:10, textAlign:'center' }}>
-                        <div style={{ fontSize:28, fontWeight:800, color:c, lineHeight:1, marginBottom:4 }}>{val}</div>
-                        <div style={{ fontSize:12, color:'#6B7280', fontWeight:500 }}>{label}</div>
-                        <div style={{ marginTop:8, height:4, borderRadius:9999, backgroundColor:'rgba(0,0,0,.08)' }}>
-                          <div style={{ height:4, borderRadius:9999, backgroundColor:bar, width:`${Math.min(100, (val/(summary.total_violations||1))*100)}%` }}/>
+              {/* ── Violations by Severity ────────────────────────── */}
+              <div style={{ marginBottom:20 }}>
+                <SectionTitle>Violations by Severity</SectionTitle>
+                <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:8 }}>
+                  {[
+                    { label:'Critical', val:critical, bg:'#FEF2F2', c:'#DC2626', bar:'#EF4444' },
+                    { label:'Serious',  val:serious,  bg:'#FFF7ED', c:'#C2410C', bar:'#F97316' },
+                    { label:'Moderate', val:moderate, bg:'#FEFCE8', c:'#A16207', bar:'#EAB308' },
+                    { label:'Minor',    val:minor,    bg:'#F0FDF4', c:'#15803D', bar:'#22C55E' },
+                  ].map(({ label, val, bg, c, bar }) => (
+                    <div key={label} style={{ padding:'12px 14px', backgroundColor:bg, borderRadius:10, textAlign:'center' }}>
+                      <div style={{ fontSize:26, fontWeight:800, color:c, lineHeight:1, marginBottom:3 }}>{val}</div>
+                      <div style={{ fontSize:11, color:'#6B7280', fontWeight:500 }}>{label}</div>
+                      <div style={{ marginTop:6, height:3, borderRadius:9999, backgroundColor:'rgba(0,0,0,.08)' }}>
+                        <div style={{ height:3, borderRadius:9999, backgroundColor:bar, width:`${Math.min(100,(val/(total||1))*100)}%` }}/>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* ── WCAG Scorecard (failed criteria) ──────────────── */}
+              {wcagFailed.length > 0 && (
+                <div style={{ marginBottom:20 }}>
+                  <SectionTitle>WCAG Scorecard — Failed Criteria ({wcagFailed.length})</SectionTitle>
+                  <div style={{ overflowX:'auto' }}>
+                    <table style={{ width:'100%', borderCollapse:'collapse', fontSize:12 }}>
+                      <thead>
+                        <tr style={{ backgroundColor:'#F9FAFB' }}>
+                          {['SC','Level','Principle','Failures','Status','Tools'].map(h=>(
+                            <th key={h} style={{ padding:'7px 10px', textAlign:'left', fontWeight:600, color:'#6B7280', borderBottom:'1px solid #E5E7EB', whiteSpace:'nowrap' }}>{h}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {wcagShow.map((r,i)=>(
+                          <tr key={i} style={{ borderBottom:'1px solid #F3F4F6' }}>
+                            <td style={{ padding:'6px 10px', fontWeight:600, color:'#4338CA' }}>{r.wcag_sc}</td>
+                            <td style={{ padding:'6px 10px', color:'#6B7280' }}>{r.level}</td>
+                            <td style={{ padding:'6px 10px', color:'#374151', maxWidth:140, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{r.principle}</td>
+                            <td style={{ padding:'6px 10px', fontWeight:700, color:'#DC2626', textAlign:'center' }}>{r.failures}</td>
+                            <td style={{ padding:'6px 10px' }}>
+                              <span style={{ padding:'2px 7px', borderRadius:9999, fontSize:11, fontWeight:600, backgroundColor: r.status==='FAIL'?'#FEE2E2':'#FEF9C3', color: r.status==='FAIL'?'#DC2626':'#A16207' }}>{r.status}</span>
+                            </td>
+                            <td style={{ padding:'6px 10px', color:'#6B7280', maxWidth:160, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{r.tools}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  {wcagFailed.length > 15 && (
+                    <button onClick={()=>setShowAll(p=>({...p,wcag:!p.wcag}))}
+                      style={{ marginTop:8, fontSize:12, color:'#6366F1', background:'none', border:'none', cursor:'pointer', padding:0 }}>
+                      {showAll.wcag ? '▲ Show less' : `▼ Show all ${wcagFailed.length} failed criteria`}
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* ── Violation Matrix ──────────────────────────────── */}
+              {allViols.length > 0 && (
+                <div style={{ marginBottom:20 }}>
+                  <SectionTitle>Violations ({allViols.length} total)</SectionTitle>
+                  <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
+                    {violShow.map((v,i) => {
+                      const is = impactStyle(v.impact);
+                      return (
+                        <div key={i} style={{ padding:'10px 12px', backgroundColor:'#FAFAFA', borderRadius:8, border:'1px solid #E5E7EB', display:'flex', gap:10, alignItems:'flex-start' }}>
+                          <span style={{ padding:'2px 8px', borderRadius:9999, fontSize:11, fontWeight:700, backgroundColor:is.bg, color:is.c, flexShrink:0, marginTop:1 }}>{v.impact||'—'}</span>
+                          <div style={{ flex:1, minWidth:0 }}>
+                            <div style={{ fontSize:12, fontWeight:600, color:'#111827', marginBottom:2 }}>{v.rule||'—'} <span style={{ fontWeight:400, color:'#9CA3AF' }}>({v.wcag_sc})</span></div>
+                            <div style={{ fontSize:12, color:'#6B7280', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>{v.description}</div>
+                            <div style={{ fontSize:11, color:'#9CA3AF', marginTop:2 }}>
+                              <span style={{ marginRight:10 }}>Tool: <b>{v.tool}</b></span>
+                              {v.elements > 0 && <span style={{ marginRight:10 }}>Elements: <b>{v.elements}</b></span>}
+                              {v.url && <span style={{ overflow:'hidden', textOverflow:'ellipsis' }}>{v.url?.replace(/https?:\/\/[^/]+/,'')}</span>}
+                            </div>
+                          </div>
                         </div>
+                      );
+                    })}
+                  </div>
+                  {allViols.length > 20 && (
+                    <button onClick={()=>setShowAll(p=>({...p,viol:!p.viol}))}
+                      style={{ marginTop:8, fontSize:12, color:'#6366F1', background:'none', border:'none', cursor:'pointer', padding:0 }}>
+                      {showAll.viol ? '▲ Show less' : `▼ Show all ${allViols.length} violations`}
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* ── Remediation Queue ─────────────────────────────── */}
+              {allRemed.length > 0 && (
+                <div style={{ marginBottom:20 }}>
+                  <SectionTitle>Remediation Queue (top {remedShow.length} of {allRemed.length})</SectionTitle>
+                  <div style={{ display:'flex', flexDirection:'column', gap:6 }}>
+                    {remedShow.map((r,i) => {
+                      const is = impactStyle(r.impact);
+                      return (
+                        <div key={i} style={{ display:'flex', gap:10, padding:'10px 12px', borderRadius:8, backgroundColor:'#FAFAFA', border:'1px solid #E5E7EB', alignItems:'flex-start' }}>
+                          <div style={{ width:22, height:22, borderRadius:'50%', backgroundColor:'#4338CA', color:'#fff', fontSize:11, fontWeight:700, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>{r.priority}</div>
+                          <div style={{ flex:1 }}>
+                            <div style={{ display:'flex', gap:6, alignItems:'center', marginBottom:3, flexWrap:'wrap' }}>
+                              <span style={{ fontSize:12, fontWeight:600, color:'#111827' }}>{r.rule||r.wcag_sc}</span>
+                              <span style={{ padding:'1px 7px', borderRadius:9999, fontSize:11, fontWeight:600, backgroundColor:is.bg, color:is.c }}>{r.impact}</span>
+                              <span style={{ fontSize:11, color:'#6B7280' }}>WCAG {r.wcag_sc}</span>
+                              {r.elements > 0 && <span style={{ fontSize:11, color:'#6B7280' }}>{r.elements} element{r.elements!==1?'s':''}</span>}
+                            </div>
+                            <div style={{ fontSize:12, color:'#6B7280' }}>{r.description}</div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {allRemed.length > 10 && (
+                    <button onClick={()=>setShowAll(p=>({...p,remed:!p.remed}))}
+                      style={{ marginTop:8, fontSize:12, color:'#6366F1', background:'none', border:'none', cursor:'pointer', padding:0 }}>
+                      {showAll.remed ? '▲ Show less' : `▼ Show all ${allRemed.length} items`}
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* ── Tools Executed (legacy) ───────────────────────── */}
+              {tools.length > 0 && (
+                <div style={{ marginBottom:16 }}>
+                  <SectionTitle>Tools Executed</SectionTitle>
+                  <div style={{ display:'flex', flexWrap:'wrap', gap:6 }}>
+                    {tools.map(t=>(
+                      <span key={t} style={{ padding:'3px 10px', borderRadius:9999, fontSize:11, fontWeight:500, backgroundColor:'#EEF2FF', color:'#4338CA', border:'1px solid #C7D2FE' }}>{t}</span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* ── Execution Log ─────────────────────────────────── */}
+              {progressLog.length > 0 && (
+                <div style={{ marginBottom:16 }}>
+                  <SectionTitle>Execution Log</SectionTitle>
+                  <div style={{ backgroundColor:'#F8FAFF', borderRadius:8, border:'1px solid #E0E7FF', padding:'10px 14px' }}>
+                    {progressLog.map((step,i) => (
+                      <div key={i} style={{ display:'flex', gap:10, alignItems:'flex-start', padding:'4px 0', borderBottom: i<progressLog.length-1?'1px solid #E0E7FF':'none' }}>
+                        <span style={{ fontSize:10, color:'#9CA3AF', whiteSpace:'nowrap', marginTop:1 }}>
+                          {new Date(step.ts).toLocaleTimeString()}
+                        </span>
+                        <span style={{ fontSize:12, color:'#374151' }}>{step.msg}</span>
                       </div>
                     ))}
                   </div>
-                  <div style={{ marginTop:10, padding:'10px 14px', backgroundColor:'#F9FAFB', borderRadius:8, display:'flex', justifyContent:'space-between' }}>
-                    <span style={{ fontSize:13, color:'#6B7280' }}>Total violations found</span>
-                    <span style={{ fontSize:14, fontWeight:700, color:'#111827' }}>{summary.total_violations}</span>
-                  </div>
                 </div>
               )}
 
-              {/* Tools run */}
-              {summary?.tools_run?.length > 0 && (
-                <div style={{ marginBottom:16 }}>
-                  <div style={{ fontSize:15, fontWeight:700, color:'#111827', marginBottom:10 }}>Tools Executed</div>
-                  <div style={{ display:'flex', flexWrap:'wrap', gap:8 }}>
-                    {summary.tools_run.map((t) => (
-                      <span key={t} style={{ padding:'4px 12px', borderRadius:9999, fontSize:12, fontWeight:500, backgroundColor:'#EEF2FF', color:'#4338CA', border:'1px solid #C7D2FE' }}>{t}</span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Error details */}
+              {/* Error detail */}
               {data.status === 'failed' && data.error && (
                 <div style={{ padding:14, backgroundColor:'#FEF2F2', borderRadius:8, fontSize:13, color:'#DC2626' }}>
                   <strong>Error:</strong> {data.error}
@@ -324,6 +481,172 @@ function ResultsModal({ test, token, onClose }) {
   );
 }
 
+function ReportsPanel({ reports, loading, error, onOpenReport }) {
+  const completedReports = reports.filter((report) => report.accessibility_report);
+  const totalReports = reports.length;
+  const avgScore = completedReports.length
+    ? Math.round(
+        completedReports.reduce((sum, report) => sum + (report.accessibility_report?.asa_score || 0), 0) /
+          completedReports.length
+      )
+    : null;
+  const avgViolations = completedReports.length
+    ? Math.round(
+        completedReports.reduce(
+          (sum, report) => sum + (report.accessibility_report?.total_violations || 0),
+          0
+        ) / completedReports.length
+      )
+    : null;
+
+  const SummaryCard = ({ label, value, hint }) => (
+    <div style={{ backgroundColor:'#fff', borderRadius:12, border:'1px solid #E5E7EB', padding:20 }}>
+      <div style={{ fontSize:12, color:'#9CA3AF', fontWeight:600, textTransform:'uppercase', letterSpacing:'0.05em', marginBottom:8 }}>{label}</div>
+      <div style={{ fontSize:28, fontWeight:700, color:'#111827', marginBottom:4 }}>{value}</div>
+      <div style={{ fontSize:13, color:'#6B7280' }}>{hint}</div>
+    </div>
+  );
+
+  return (
+    <div>
+      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-end', gap:16, marginBottom:24, flexWrap:'wrap' }}>
+        <div>
+          <h1 style={{ fontSize:30, fontWeight:700, color:'#111827', margin:'0 0 8px' }}>Executed Reports</h1>
+          <p style={{ fontSize:15, color:'#6B7280', margin:0 }}>User-specific executed tests and their stored accessibility report summaries</p>
+        </div>
+        <div style={{ fontSize:13, color:'#6B7280' }}>Showing the latest executed tests for the current account</div>
+      </div>
+
+      {error && (
+        <div style={{ marginBottom:20, padding:'12px 16px', backgroundColor:'#FEF2F2', border:'1px solid #FECACA', borderRadius:10, fontSize:13, color:'#DC2626' }}>
+          {error}
+        </div>
+      )}
+
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:24, marginBottom:32 }}>
+        <SummaryCard label="Total Executed" value={totalReports} hint="Tests returned by the reports endpoint" />
+        <SummaryCard label="With Reports" value={completedReports.length} hint="Tests with a linked accessibility summary" />
+        <SummaryCard label="Average Score" value={avgScore ?? '—'} hint="Average ASA score across completed reports" />
+        <SummaryCard label="Avg Violations" value={avgViolations ?? '—'} hint="Average total violations per completed report" />
+      </div>
+
+      <div style={{ backgroundColor:'#fff', borderRadius:12, border:'1px solid #E5E7EB', overflow:'hidden' }}>
+        <div style={{ padding:'24px', borderBottom:'1px solid #E5E7EB', display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, flexWrap:'wrap' }}>
+          <h2 style={{ fontSize:18, fontWeight:700, color:'#111827', margin:0 }}>Report Feed</h2>
+          <span style={{ fontSize:13, color:'#9CA3AF' }}>{totalReports} report{totalReports === 1 ? '' : 's'}</span>
+        </div>
+
+        {loading ? (
+          <div style={{ padding:48, display:'flex', justifyContent:'center' }}><Spin size={28}/></div>
+        ) : totalReports === 0 ? (
+          <div style={{ padding:'48px 24px', textAlign:'center' }}>
+            <h3 style={{ fontSize:16, fontWeight:600, color:'#111827', margin:'0 0 8px' }}>No executed reports yet</h3>
+            <p style={{ fontSize:14, color:'#6B7280', margin:0 }}>Run a test to populate this tab with report summaries.</p>
+          </div>
+        ) : (
+          <div style={{ display:'flex', flexDirection:'column' }}>
+            {reports.map((report, index) => {
+              const reportSummary = report.accessibility_report;
+              const score = reportSummary?.asa_score;
+              const wcagLevel = reportSummary?.wcag_level || '—';
+              const siteType = reportSummary?.site_type || '—';
+              const totalViolations = reportSummary?.total_violations;
+              const severity = [
+                ['Critical', reportSummary?.total_critical || 0, '#DC2626', '#FEF2F2'],
+                ['Serious', reportSummary?.total_serious || 0, '#C2410C', '#FFF7ED'],
+                ['Moderate', reportSummary?.total_moderate || 0, '#A16207', '#FEFCE8'],
+                ['Minor', reportSummary?.total_minor || 0, '#15803D', '#F0FDF4'],
+              ];
+
+              return (
+                <div
+                  key={report.test_id}
+                  style={{
+                    padding:24,
+                    borderBottom: index === reports.length - 1 ? 'none' : '1px solid #F3F4F6',
+                    display:'flex',
+                    gap:20,
+                    alignItems:'flex-start',
+                    flexWrap:'wrap',
+                  }}
+                >
+                  <div style={{ width:56, height:56, borderRadius:14, flexShrink:0, background:getDomainGrad(report.url), display:'flex', alignItems:'center', justifyContent:'center', color:'#fff', fontSize:18, fontWeight:800 }}>
+                    {getInitial(report.url)}
+                  </div>
+
+                  <div style={{ flex:1, minWidth:0 }}>
+                    <div style={{ display:'flex', justifyContent:'space-between', gap:12, flexWrap:'wrap', marginBottom:10 }}>
+                      <div style={{ minWidth:0 }}>
+                        <div style={{ fontSize:15, fontWeight:700, color:'#111827', marginBottom:4, wordBreak:'break-word' }}>{getDomain(report.url)}</div>
+                        <div style={{ fontSize:13, color:'#6B7280', wordBreak:'break-all' }}>{report.url}</div>
+                      </div>
+                      <div style={{ display:'flex', gap:8, alignItems:'center', flexWrap:'wrap' }}>
+                        <StatusBadge status={report.status} />
+                        <span style={{ padding:'2px 10px', borderRadius:9999, fontSize:12, fontWeight:600, backgroundColor:'#EEF2FF', color:'#4338CA' }}>
+                          Test #{report.test_id}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(160px, 1fr))', gap:10, marginBottom:14 }}>
+                      <div style={{ padding:'10px 12px', backgroundColor:'#F9FAFB', borderRadius:10 }}>
+                        <div style={{ fontSize:11, color:'#9CA3AF', fontWeight:600, marginBottom:3 }}>ASA SCORE</div>
+                        <div style={{ fontSize:18, fontWeight:700, color:'#111827' }}>{score ?? '—'}</div>
+                      </div>
+                      <div style={{ padding:'10px 12px', backgroundColor:'#F9FAFB', borderRadius:10 }}>
+                        <div style={{ fontSize:11, color:'#9CA3AF', fontWeight:600, marginBottom:3 }}>WCAG LEVEL</div>
+                        <div style={{ fontSize:18, fontWeight:700, color:'#111827' }}>{String(wcagLevel).toUpperCase()}</div>
+                      </div>
+                      <div style={{ padding:'10px 12px', backgroundColor:'#F9FAFB', borderRadius:10 }}>
+                        <div style={{ fontSize:11, color:'#9CA3AF', fontWeight:600, marginBottom:3 }}>SITE TYPE</div>
+                        <div style={{ fontSize:18, fontWeight:700, color:'#111827' }}>{siteType}</div>
+                      </div>
+                      <div style={{ padding:'10px 12px', backgroundColor:'#F9FAFB', borderRadius:10 }}>
+                        <div style={{ fontSize:11, color:'#9CA3AF', fontWeight:600, marginBottom:3 }}>TOTAL VIOLATIONS</div>
+                        <div style={{ fontSize:18, fontWeight:700, color:'#111827' }}>{totalViolations ?? '—'}</div>
+                      </div>
+                    </div>
+
+                    {reportSummary ? (
+                      <>
+                        <div style={{ display:'flex', gap:8, flexWrap:'wrap', marginBottom:14 }}>
+                          {severity.map(([label, value, color, background]) => (
+                            <span key={label} style={{ padding:'4px 10px', borderRadius:9999, fontSize:12, fontWeight:600, backgroundColor:background, color }}>
+                              {label}: {value}
+                            </span>
+                          ))}
+                        </div>
+                        <div style={{ fontSize:13, color:'#6B7280', lineHeight:1.6 }}>
+                          <strong style={{ color:'#111827' }}>Target:</strong> {reportSummary.target_url || report.url} <br/>
+                          <strong style={{ color:'#111827' }}>Report ID:</strong> {report.accessibility_report_id ?? '—'} <br/>
+                          <strong style={{ color:'#111827' }}>Completed:</strong> {report.completed_at ? new Date(report.completed_at).toLocaleString() : 'Not completed yet'}
+                        </div>
+                      </>
+                    ) : (
+                      <div style={{ fontSize:13, color:'#6B7280', lineHeight:1.6 }}>
+                        This execution has no stored accessibility summary yet. Once the agent completes, the report tab will show the linked summary here.
+                      </div>
+                    )}
+
+                    <div style={{ display:'flex', gap:10, marginTop:16, flexWrap:'wrap' }}>
+                      <button
+                        onClick={() => onOpenReport(report)}
+                        style={{ padding:'8px 14px', borderRadius:8, fontSize:13, fontWeight:600, border:'none', cursor:'pointer', color:'#fff', background:'linear-gradient(135deg,#4F46E5,#6366F1)' }}
+                      >
+                        View Details
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /* ─── Main Dashboard ────────────────────────────────────────────── */
 export default function Dashboard() {
   const { user, token, logout } = useAuth();
@@ -331,8 +654,11 @@ export default function Dashboard() {
 
   const [activeNav,    setActiveNav]    = useState('overview');
   const [tests,        setTests]        = useState([]);
+  const [reports,      setReports]      = useState([]);
   const [subscription, setSubscription] = useState(null);
   const [loadingTests, setLoadingTests] = useState(true);
+  const [loadingReports, setLoadingReports] = useState(true);
+  const [reportError, setReportError] = useState('');
   const [showModal,    setShowModal]    = useState(false);
   const [viewingTest,  setViewingTest]  = useState(null);   // test shown in results modal
   const [runningIds,   setRunningIds]   = useState(new Set()); // IDs being run (local)
@@ -356,7 +682,20 @@ export default function Dashboard() {
     catch { /* silent */ }
   }, [token]);
 
-  useEffect(() => { fetchTests(); fetchSubscription(); }, [fetchTests, fetchSubscription]);
+  const fetchReports = useCallback(async () => {
+    if (!token) return;
+    try {
+      setReportError('');
+      const data = await testsAPI.reports(token, 1, 20);
+      setReports(data.items || []);
+    } catch (err) {
+      setReportError(err.message);
+    } finally {
+      setLoadingReports(false);
+    }
+  }, [token]);
+
+  useEffect(() => { fetchTests(); fetchSubscription(); fetchReports(); }, [fetchTests, fetchSubscription, fetchReports]);
 
   /* ── Live polling: refresh every 3s while any test is running ── */
   useEffect(() => {
@@ -403,6 +742,7 @@ export default function Dashboard() {
   const avgScore  = completed.length
     ? Math.round(completed.reduce((s,t) => s+(t.score||0), 0) / completed.length)
     : null;
+  const showReports = activeNav === 'reports';
 
   /* ── Subscription info ── */
   const tier      = subscription?.tier || 'free';
@@ -509,8 +849,19 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* ── Stats ── */}
-        <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:24, marginBottom:32 }}>
+        {showReports && (
+          <ReportsPanel
+            reports={reports}
+            loading={loadingReports}
+            error={reportError}
+            onOpenReport={(report) => setViewingTest({ id: report.test_id, url: report.url })}
+          />
+        )}
+
+        {!showReports && (
+          <>
+            {/* ── Stats ── */}
+            <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', gap:24, marginBottom:32 }}>
           {[
             { icon:'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2', bg:'#DBEAFE', ic:'#2563EB', badge:total>0?`+${total}`:'0', badgeBg:'#F0FDF4', badgeC:'#16A34A', value:String(total), label:'Total Tests' },
             { icon:'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z', bg:'#DCFCE7', ic:'#16A34A', badge:total>0?`${Math.round((passed/total)*100)}%`:'0%', badgeBg:'#F0FDF4', badgeC:'#16A34A', value:String(passed), label:'Passed' },
@@ -703,6 +1054,8 @@ export default function Dashboard() {
             )}
           </div>
         </div>
+          </>
+        )}
       </main>
 
       {/* Modals */}
