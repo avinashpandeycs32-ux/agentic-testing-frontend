@@ -38,8 +38,13 @@ export default function Login() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (isAuthenticated) navigate('/dashboard', { replace: true });
-  }, [isAuthenticated, navigate]);
+    // Clear form state on component mount to prevent auto-population
+    setEmail('');
+    setPassword('');
+    setConfirmPassword('');
+    setError('');
+    setSuccess('');
+  }, []);
 
   const switchMode = (next) => {
     setMode(next);
@@ -335,6 +340,10 @@ export default function Login() {
                     style={inputStyle}
                     onFocus={(e)  => (e.target.style.borderColor = 'rgba(99,102,241,0.6)')}
                     onBlur={(e)   => (e.target.style.borderColor = 'rgba(99,102,241,0.2)')}
+                    autoComplete="username"
+                    autoCorrect="off"
+                    autoCapitalize="off"
+                    spellCheck="false"
                   />
                 </div>
               </div>
@@ -365,6 +374,10 @@ export default function Login() {
                     style={{ ...inputStyle, paddingRight: 40 }}
                     onFocus={(e)  => (e.target.style.borderColor = 'rgba(99,102,241,0.6)')}
                     onBlur={(e)   => (e.target.style.borderColor = 'rgba(99,102,241,0.2)')}
+                    autoComplete="current-password"
+                    autoCorrect="off"
+                    autoCapitalize="off"
+                    spellCheck="false"
                   />
                   <button
                     type="button"
@@ -399,6 +412,10 @@ export default function Login() {
                       style={inputStyle}
                       onFocus={(e)  => (e.target.style.borderColor = 'rgba(99,102,241,0.6)')}
                       onBlur={(e)   => (e.target.style.borderColor = 'rgba(99,102,241,0.2)')}
+                      autoComplete="new-password"
+                      autoCorrect="off"
+                      autoCapitalize="off"
+                      spellCheck="false"
                     />
                   </div>
                 </div>

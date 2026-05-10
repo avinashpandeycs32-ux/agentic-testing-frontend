@@ -46,6 +46,30 @@ export const authAPI = {
 
   me: (token) =>
     request('/auth/me', { headers: auth(token) }),
+
+  changePassword: (token, currentPassword, newPassword) =>
+    request('/auth/change-password', {
+      method: 'POST',
+      headers: auth(token),
+      body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+    }),
+
+  removeProfilePhoto: async (token) => {
+
+    const response = await fetch(
+      "http://127.0.0.1:8000/auth/remove-profile-photo",
+      {
+        method: "DELETE",
+
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    return response.json();
+
+  },
 };
 
 export const testsAPI = {
